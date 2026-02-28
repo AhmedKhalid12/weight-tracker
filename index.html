@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>متتبع الوزن الأسبوعي</title>
+<style>
+body{font-family:Arial;text-align:center;background:#f2f2f2;direction:rtl}
+.box{background:white;padding:20px;margin:40px auto;width:340px;border-radius:15px}
+input,button,select{margin:6px;padding:10px;width:80%}
+.day{font-size:14px;color:gray}
+table{width:100%;margin-top:15px;border-collapse:collapse}
+td,th{border:1px solid #ddd;padding:6px}
+</style>
+</head>
+<body>
+
+<div class="box">
+<h2>متتبع التقدم</h2>
+
+<div class="day" id="day"></div>
+
+<input type="number" id="weight" placeholder="وزنك اليوم">
+<input type="number" id="cal" placeholder="سعراتك اليوم">
+
+<select id="goal">
+<option value="cut">تنشيف</option>
+<option value="bulk">تضخيم</option>
+<option value="maintain">تثبيت</option>
+</select>
+
+<br>
+<button onclick="save()">حفظ اليوم</button>
+<button onclick="result()">حساب الأسبوع</button>
+<button onclick="showWeek()">عرض الأسبوع</button>
+<button onclick="resetData()">تصفير الأسبوع</button>
+
+<div id="out" style="margin-top:15px;font-weight:bold"></div>
+<div id="weekTable"></div>
+
+</div>
+
+<script>
+let today = new Date().getDay();
+let days=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+document.getElementById("day").innerText="اليوم: "+days[today];
+
+function getData(){
+ return JSON.parse(localStorage.getItem("weekData")||"[]");
+}
+
+function save(){
+ let w=document.getElementById("weight").value;
+ let c=document.getElementById("cal").value;
+ if(!w||!c){alert("ادخل الوزن والسعرات");return;}
+
+ let data=getData();
+ data[today]={weight:Number(w),cal:Number(c)};
+ localStorage.setItem("weekData",JSON.stringify(data));
+
+ alert("تم حفظ بيانات اليوم ✅");
+}
+
+function avg(arr){
+ return arr.reduce((a,b)=>a+b,0)/arr.length;
+}
+
+function result(){
+ let data=getData();
+ let weights=data.filter(x=>x).map(x=>x.weight);
+ if(weights.length<2){alert("سجل يومين على الأقل");return;}
+
+ let currentAvg=avg(weights);
+ let lastAvg=Number(localStorage.getItem("lastWeek"))||currentAvg;
+ let diff=currentAvg-lastAvg;
+
+ let goal=document.getElementById("goal").value;
+ let advice="";
+
+ if(goal=="bulk")
+  advice=diff<0?"وزنك نازل — زود 300 سعرة":"ممتاز استمر 💪";
+
+ if(goal=="cut")
+  advice=diff>0?"وزنك يزيد — قلل 300 سعرة":"نزول ممتاز 🔥";
+
+ if(goal=="maintain")
+  advice=Math.abs(diff)>0.3?"عدل السعرات":"ثابت ممتاز";
+
+ document.getElementById("out").innerHTML=
+ `
+ متوسط الأسبوع: ${currentAvg.toFixed(2)} كجم <br>
+ الفرق عن الأسبوع الماضي: ${diff.toFixed(2)} كجم <br><br>
+ النصيحة: ${advice}
+ `;
+
+ localStorage.setItem("lastWeek",currentAvg);
+}
+
+function showWeek(){
+ let data=getData();
+ let html="<table><tr><th>اليوم</th><th>الوزن</th><th>السعرات</th></tr>";
+
+ for(let i=0;i<7;i++){
+  let w=data[i]?.weight ?? "-";
+  let c=data[i]?.cal ?? "-";
+  html+=`<tr><td>${days[i]}</td><td>${w}</td><td>${c}</td></tr>`;
+ }
+
+ html+="</table>";
+ document.getElementById("weekTable").innerHTML=html;
+}
+
+function resetData(){
+ if(confirm("متأكد تبي تصفر الأسبوع؟")){
+  localStorage.removeItem("weekData");
+  alert("تم التصفير");
+ }
+}
+</script>
+
+</body>
+</html>
